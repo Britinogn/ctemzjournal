@@ -167,6 +167,12 @@ const pagerBtn = 'inline-flex h-11 items-center rounded-xl border border-border 
         <UiAppIcon :icon="Add01Icon" :size="18" />
         Log trade
       </NuxtLink>
+      <NuxtLink
+        to="/dashboard/trades/import"
+        class="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        Import CSV
+      </NuxtLink>
     </div>
 
     <!-- Filters -->
