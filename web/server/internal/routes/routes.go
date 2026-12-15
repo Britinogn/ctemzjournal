@@ -127,6 +127,7 @@ func New(d Deps) chi.Router {
 	MountAdmin(r, adminHandler, d.Auth)
 	if d.Pool != nil {
 		MountWeeklyReviews(r, handler.NewWeeklyReviews(d.Pool), d.Auth)
+		MountTradeImportCheck(r, handler.NewTradeImportCheck(d.Pool), d.Auth)
 	}
 
 	return r

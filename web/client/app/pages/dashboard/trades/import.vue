@@ -22,7 +22,12 @@ type ImportRow = {
   status: 'open' | 'closed'
   error?: string
   imported?: boolean
+  duplicateOfLine?: number
+  matchesSavedTrade?: boolean
 }
+
+type DuplicateMatch = { line: number; match: boolean }
+type DuplicateCheckState = 'idle' | 'checking' | 'checked' | 'failed'
 
 const api = useApi()
 const queryClient = useQueryClient()
@@ -34,12 +39,23 @@ const importing = ref(false)
 const progress = ref(0)
 const importTotal = ref(0)
 const summary = ref('')
+const skipDuplicates = ref(true)
+const duplicateCheckState = ref<DuplicateCheckState>('idle')
+let duplicateCheckRun = 0
 const panel = 'rounded-2xl border border-border bg-surface p-4 md:p-5'
 const input =
   'h-11 w-full rounded-xl border border-border bg-bg px-3.5 text-sm outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30'
 
 const validRows = computed(() => rows.value.filter((row) => !row.error && !row.imported))
 const invalidRows = computed(() => rows.value.filter((row) => row.error))
+const duplicateRows = computed(() =>
+  rows.value.filter((row) => row.duplicateOfLine || row.matchesSavedTrade),
+)
+const importableRows = computed(() =>
+  validRows.value.filter(
+    (row) => !skipDuplicates.value || (!row.duplicateOfLine && !row.matchesSavedTrade),
+  ),
+)
 
 function parseCsv(text: string): string[][] {
   const result: string[][] = []
@@ -108,7 +124,7 @@ function buildRows(records: string[][]): ImportRow[] {
     )
   }
 
-  return data.map((record, index) => {
+  const parsedRows = data.map((record, index) => {
     const line = index + 2
     try {
       const pair = (record[pairIndex] ?? '').trim().toUpperCase().replaceAll(' ', '')
@@ -127,7 +143,7 @@ function buildRows(records: string[][]): ImportRow[] {
       const status = closedAt || exitPrice !== undefined ? 'closed' : 'open'
       if (status === 'closed' && exitPrice === undefined)
         throw new Error('Closed trades need an Exit Price.')
-      return {
+      const parsed: ImportRow = {
         line,
         pair,
         direction,
@@ -143,6 +159,7 @@ function buildRows(records: string[][]): ImportRow[] {
         notes: cellAt(record, header, 'notes', 'comment') || undefined,
         status,
       }
+      return parsed
     } catch (error) {
       return {
         line,
@@ -156,7 +173,54 @@ function buildRows(records: string[][]): ImportRow[] {
       }
     }
   })
+  const seen = new Map<string, number>()
+  for (const row of parsedRows) {
+    if (row.error) continue
+    const key = JSON.stringify([row.pair, row.direction, row.openedAt, row.entry ?? null])
+    const previousLine = seen.get(key)
+    if (previousLine !== undefined) row.duplicateOfLine = previousLine
+    else seen.set(key, row.line)
+  }
+  return parsedRows
 }
+
+async function checkDuplicates(): Promise<void> {
+  const run = ++duplicateCheckRun
+  rows.value = rows.value.map((row) => ({ ...row, matchesSavedTrade: false }))
+  if (!accountId.value || validRows.value.length === 0) {
+    duplicateCheckState.value = 'idle'
+    return
+  }
+  duplicateCheckState.value = 'checking'
+  try {
+    const checked = validRows.value.filter((row) => !row.duplicateOfLine)
+    if (checked.length === 0) {
+      duplicateCheckState.value = 'checked'
+      return
+    }
+    const matches = await api.post<DuplicateMatch[]>('/trades/import-check', {
+      account_id: accountId.value,
+      rows: checked.map((row) => ({
+        line: row.line,
+        pair: row.pair,
+        direction: row.direction,
+        opened_at: row.openedAt,
+        entry: row.entry ?? null,
+      })),
+    })
+    if (run !== duplicateCheckRun) return
+    const duplicateLines = new Set(matches.filter((item) => item.match).map((item) => item.line))
+    rows.value = rows.value.map((row) => ({
+      ...row,
+      matchesSavedTrade: duplicateLines.has(row.line),
+    }))
+    duplicateCheckState.value = 'checked'
+  } catch {
+    if (run === duplicateCheckRun) duplicateCheckState.value = 'failed'
+  }
+}
+
+watch(accountId, checkDuplicates)
 
 async function onFile(event: Event): Promise<void> {
   const inputEl = event.target as HTMLInputElement
@@ -171,21 +235,23 @@ async function onFile(event: Event): Promise<void> {
     rows.value = buildRows(parseCsv((await file.text()).replace(/^\uFEFF/, '')))
     fileName.value = file.name
     summary.value = ''
+    await checkDuplicates()
   } catch (error) {
     rows.value = []
+    duplicateCheckState.value = 'idle'
     toast.error(error instanceof Error ? error.message : 'Could not read this CSV.')
   }
 }
 
 async function importTrades(): Promise<void> {
-  if (importing.value || !accountId.value || validRows.value.length === 0) return
+  if (importing.value || !accountId.value || importableRows.value.length === 0) return
   importing.value = true
   progress.value = 0
-  importTotal.value = validRows.value.length
+  importTotal.value = importableRows.value.length
   let imported = 0
   const failures: string[] = []
   const failedLines = new Set<number>()
-  for (const row of validRows.value) {
+  for (const row of importableRows.value) {
     try {
       await api.post('/trades/', {
         account_id: accountId.value,
@@ -277,10 +343,34 @@ EUR/USD,Buy,2026-01-10T09:30:00Z,2026-01-10T10:15:00Z,1.165,1.16,1.17,1.168,0.1,
     <section v-if="rows.length" :class="panel">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-base font-semibold">Preview</h2>
-        <p class="text-sm text-muted">
-          {{ validRows.length }} ready · {{ invalidRows.length }} with errors
+        <p class="text-sm text-muted" aria-live="polite">
+          {{ validRows.length }} valid · {{ invalidRows.length }} with errors ·
+          {{ duplicateRows.length }} possible duplicates
         </p>
       </div>
+      <p v-if="duplicateCheckState === 'checking'" class="mt-3 text-sm text-muted" role="status">
+        Checking this account for matching trades…
+      </p>
+      <div
+        v-else-if="duplicateCheckState === 'failed'"
+        class="mt-3 rounded-xl border border-loss/30 bg-loss/5 p-3 text-sm"
+        role="alert"
+      >
+        <p>
+          Could not check saved trades for duplicates. Import is paused until the check succeeds.
+        </p>
+        <button
+          type="button"
+          class="mt-2 font-semibold text-primary hover:underline"
+          @click="checkDuplicates"
+        >
+          Retry duplicate check
+        </button>
+      </div>
+      <label v-if="duplicateRows.length" class="mt-3 flex items-start gap-2 text-sm">
+        <input v-model="skipDuplicates" type="checkbox" class="mt-0.5 accent-primary" />
+        <span>Skip possible duplicates by default ({{ duplicateRows.length }} flagged)</span>
+      </label>
       <div class="mt-3 overflow-x-auto">
         <table class="w-full min-w-[600px] text-left text-sm">
           <thead class="text-xs uppercase text-muted">
@@ -300,8 +390,26 @@ EUR/USD,Buy,2026-01-10T09:30:00Z,2026-01-10T10:15:00Z,1.165,1.16,1.17,1.168,0.1,
               <td class="py-2 pr-3">
                 {{ row.openedAt ? new Date(row.openedAt).toLocaleString() : '—' }}
               </td>
-              <td class="py-2" :class="row.error ? 'text-danger' : 'text-success'">
-                {{ row.error || (row.imported ? 'Imported' : 'Ready') }}
+              <td
+                class="py-2"
+                :class="
+                  row.error
+                    ? 'text-danger'
+                    : row.duplicateOfLine || row.matchesSavedTrade
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-success'
+                "
+              >
+                {{
+                  row.error ||
+                  (row.imported
+                    ? 'Imported'
+                    : row.duplicateOfLine
+                      ? `Possible duplicate of row ${row.duplicateOfLine}`
+                      : row.matchesSavedTrade
+                        ? 'Matches a saved trade'
+                        : 'Ready')
+                }}
               </td>
             </tr>
           </tbody>
@@ -318,10 +426,16 @@ EUR/USD,Buy,2026-01-10T09:30:00Z,2026-01-10T10:15:00Z,1.165,1.16,1.17,1.168,0.1,
       <button
         type="button"
         class="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-        :disabled="!accountId || !validRows.length || importing"
+        :disabled="
+          !accountId ||
+          !importableRows.length ||
+          importing ||
+          duplicateCheckState === 'checking' ||
+          duplicateCheckState === 'failed'
+        "
         @click="importTrades"
       >
-        {{ importing ? 'Importing…' : `Import ${validRows.length} trades` }}
+        {{ importing ? 'Importing…' : `Import ${importableRows.length} trades` }}
       </button>
     </section>
   </div>
