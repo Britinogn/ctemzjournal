@@ -16,7 +16,9 @@ const { data: settings } = useQuery({
 
 const hasSession = ref(false)
 onMounted(async () => {
-  const { data: { session } } = await $supabase.auth.getSession()
+  const {
+    data: { session },
+  } = await $supabase.auth.getSession()
   hasSession.value = !!session
 })
 
@@ -29,14 +31,14 @@ const { data: me } = useQuery({
 })
 
 const dashboardTo = computed<string | null>(() => {
-  if (!me.value)
-    return null
+  if (!me.value) return null
   return me.value.Role === 'admin' ? '/admin' : '/dashboard'
 })
 
 useSeoMeta({
   title: 'Ctemz Journal — Know why you win, and why you lose',
-  description: 'Forex trading journal: log trades, track setups and rules, share results without showing money.',
+  description:
+    'Forex trading journal: log trades, track setups and rules, share results without showing money.',
 })
 </script>
 
@@ -48,9 +50,10 @@ useSeoMeta({
       :dashboard-to="dashboardTo"
       :allow-signups="settings?.allow_signups ?? true"
     />
-    <HomeLivePricesStrip />
-    <HomeRecentJournals />
+    <HomeProductTour />
     <HomeHowItWorks />
+    <HomeRecentJournals />
+    <HomeLivePricesStrip />
     <HomeCtaBanner :dashboard-to="dashboardTo" :allow-signups="settings?.allow_signups ?? true" />
   </div>
 </template>

@@ -193,7 +193,7 @@ const steps: Step[] = [
   },
 ]
 
-const openStep = ref(1)
+const openStep = ref(0)
 function toggle(n: number) {
   openStep.value = openStep.value === n ? 0 : n
 }

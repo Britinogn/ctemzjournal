@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import { onClickOutside, useEventListener, useWindowScroll } from '@vueuse/core'
 import { Cancel01Icon, Menu01Icon } from '~/utils/icons'
-import BrandLogo from '../BrandLogo.vue';
+import BrandLogo from '../BrandLogo.vue'
 
-withDefaults(defineProps<{
-  siteName?: string
-  logoUrl?: string | null
-  allowSignups?: boolean
-  /** Logged-in target (/admin or /dashboard); null for guests. */
-  dashboardTo?: string | null
-}>(), {
-  siteName: 'Ctemz Journal',
-  logoUrl: "https://tjxyillhageymmwfefzz.supabase.co/storage/v1/object/public/site-assets/site-settings/logo.png",
-  allowSignups: true,
-  dashboardTo: null,
-})
+withDefaults(
+  defineProps<{
+    siteName?: string
+    logoUrl?: string | null
+    allowSignups?: boolean
+    /** Logged-in target (/admin or /dashboard); null for guests. */
+    dashboardTo?: string | null
+  }>(),
+  {
+    siteName: 'Ctemz Journal',
+    logoUrl:
+      'https://tjxyillhageymmwfefzz.supabase.co/storage/v1/object/public/site-assets/site-settings/logo.png',
+    allowSignups: true,
+    dashboardTo: null,
+  },
+)
 
 const route = useRoute()
 const open = ref(false)
@@ -26,6 +30,7 @@ const toggleRef = ref<HTMLButtonElement | null>(null)
 const links = [
   { label: 'Journals', to: '/journals' },
   { label: 'Live prices', to: '/prices' },
+  { label: 'Journal guide', to: '/journal-guide' },
   { label: 'About', to: '/about' },
 ]
 
@@ -39,8 +44,19 @@ const { y } = useWindowScroll()
 const scrolled = computed(() => y.value > 4)
 
 // Close the menu on navigation, outside tap and Escape.
-watch(() => route.path, () => { open.value = false })
-onClickOutside(menuRef, () => { open.value = false }, { ignore: [toggleRef] })
+watch(
+  () => route.path,
+  () => {
+    open.value = false
+  },
+)
+onClickOutside(
+  menuRef,
+  () => {
+    open.value = false
+  },
+  { ignore: [toggleRef] },
+)
 useEventListener('keydown', (e: KeyboardEvent) => {
   if (e.key === 'Escape' && open.value) {
     open.value = false
@@ -48,8 +64,8 @@ useEventListener('keydown', (e: KeyboardEvent) => {
   }
 })
 
-const primaryBtn
-  = 'inline-flex items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:opacity-90'
+const primaryBtn =
+  'inline-flex items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:opacity-90'
 </script>
 
 <template>
@@ -58,17 +74,16 @@ const primaryBtn
     :class="scrolled ? 'shadow-sm' : ''"
   >
     <!-- Three columns so the nav sits in the true centre of the page -->
-    <div class="mx-auto grid h-16 w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-4 md:grid-cols-[1fr_auto_1fr] md:px-6">
+    <div
+      class="mx-auto grid h-16 w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-4 md:grid-cols-[1fr_auto_1fr] md:px-6"
+    >
       <NuxtLink to="/" class="flex w-fit min-w-0 items-center gap-2.5">
         <!-- <BrandLogo 
         :logo-url="logoUrl" 
         :site-name="siteName" 
         :size="150" 
         /> -->
-        <BrandLogo
-          :show-name="false"
-          :size="{ base: 64, sm: 96, md: 120, lg: 150 }"
-        />
+        <BrandLogo :show-name="false" :size="{ base: 64, sm: 96, md: 120, lg: 150 }" />
         <!-- <span class="truncate text-base font-extrabold tracking-tight text-text">
           {{ siteName }}
         </span> -->
@@ -152,7 +167,11 @@ const primaryBtn
             :class="isActive(l.to) ? 'bg-primary/10 text-primary' : 'text-text hover:bg-bg'"
           >
             {{ l.label }}
-            <span v-if="isActive(l.to)" class="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+            <span
+              v-if="isActive(l.to)"
+              class="h-2 w-2 rounded-full bg-primary"
+              aria-hidden="true"
+            />
           </NuxtLink>
         </nav>
 
