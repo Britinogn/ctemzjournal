@@ -1,5 +1,6 @@
 import {
   DashboardSquare02Icon,
+  ChartLineData01Icon,
   GlobeIcon,
   Settings01Icon,
   ShieldCheckIcon,
@@ -22,12 +23,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Overview', short: 'Overview', to: '/admin', icon: DashboardSquare02Icon, exact: true, group: 0 },
   { label: 'Users', short: 'Users', to: '/admin/users', icon: UsersIcon, exact: false, group: 1 },
   { label: 'Journals', short: 'Journals', to: '/admin/journals', icon: GlobeIcon, exact: false, group: 1 },
+  { label: 'Forecasts', short: 'Forecasts', to: '/admin/forecasts', icon: ChartLineData01Icon, exact: false, group: 1 },
   { label: 'Site settings', short: 'Site', to: '/admin/settings', icon: Settings01Icon, exact: false, group: 2 },
   { label: 'Audit log', short: 'Audit', to: '/admin/audit', icon: ShieldCheckIcon, exact: false, group: 2 },
 ]
 
 /** The order the phone tabs have always used. */
-const TAB_ORDER = ['/admin', '/admin/users', '/admin/journals', '/admin/audit', '/admin/settings']
+const TAB_ORDER = ['/admin', '/admin/users', '/admin/journals', '/admin/forecasts', '/admin/audit', '/admin/settings']
 export const ADMIN_TABS: AdminNavItem[] = TAB_ORDER
   .map(to => ADMIN_NAV.find(n => n.to === to))
   .filter((n): n is AdminNavItem => !!n)

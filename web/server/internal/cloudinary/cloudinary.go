@@ -61,10 +61,17 @@ type Signature struct {
 // SignUpload returns the signed payload for trade-images/{userID}/{tradeID}.
 // The browser uploads with type=authenticated so screenshots stay private.
 func (c *Client) SignUpload(userID, tradeID string) (Signature, error) {
+	return c.signFolder("trade-images/" + userID + "/" + tradeID)
+}
+
+func (c *Client) SignForecastUpload(userID, forecastID string) (Signature, error) {
+	return c.signFolder("forecast-images/" + userID + "/" + forecastID)
+}
+
+func (c *Client) signFolder(folder string) (Signature, error) {
 	if !c.IsConfigured() {
 		return Signature{}, errNotConfigured
 	}
-	folder := "trade-images/" + userID + "/" + tradeID
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	params := url.Values{}
 	params.Set("timestamp", timestamp)

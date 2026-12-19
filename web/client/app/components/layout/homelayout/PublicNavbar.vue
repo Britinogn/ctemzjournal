@@ -29,6 +29,7 @@ const toggleRef = ref<HTMLButtonElement | null>(null)
 // yet, use home-page anchors instead (for example '/#prices').
 const links = [
   { label: 'Journals', to: '/journals' },
+  { label: 'Forecasts', to: '/forecasts' },
   { label: 'Live prices', to: '/prices' },
   { label: 'Journal guide', to: '/journal-guide' },
   { label: 'About', to: '/about' },

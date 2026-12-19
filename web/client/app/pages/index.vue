@@ -53,6 +53,7 @@ useSeoMeta({
     <HomeProductTour />
     <HomeHowItWorks />
     <HomeRecentJournals />
+    <HomeRecentForecasts />
     <HomeLivePricesStrip />
     <HomeCtaBanner :dashboard-to="dashboardTo" :allow-signups="settings?.allow_signups ?? true" />
   </div>

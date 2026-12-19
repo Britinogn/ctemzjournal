@@ -8,7 +8,7 @@ const focusRing
 <template>
   <!-- Mobile bottom tabs (tablet and desktop use the admin sidebar). -->
   <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Admin">
-    <ul class="grid grid-cols-5 px-2">
+    <ul class="grid grid-cols-6 px-2">
       <li v-for="tab in tabs" :key="tab.to">
         <NuxtLink
           :to="tab.to"
