@@ -24,16 +24,21 @@ const route = useRoute()
 const open = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 const toggleRef = ref<HTMLButtonElement | null>(null)
+const communityOpen = ref(false)
+const mobileCommunityOpen = ref(false)
+const communityRef = ref<HTMLElement | null>(null)
+const communityToggle = ref<HTMLButtonElement | null>(null)
 
-// Links should point at routes that exist. If /prices and /about are not built
-// yet, use home-page anchors instead (for example '/#prices').
-const links = [
+const communityLinks = [
   { label: 'Journals', to: '/journals' },
   { label: 'Forecasts', to: '/forecasts' },
-  { label: 'Live prices', to: '/prices' },
-  { label: 'Journal guide', to: '/journal-guide' },
-  { label: 'About', to: '/about' },
 ]
+const trailingLinks = [
+  { label: 'Journal guide', to: '/journal-guide' },
+  { label: 'Live prices', to: '/prices' },
+]
+const aboutLink = { label: 'About', to: '/about' }
+const communityActive = computed(() => communityLinks.some(link => isActive(link.to)))
 
 // Nested routes keep their parent highlighted (/journals/123 -> Journals).
 function isActive(to: string): boolean {
@@ -49,8 +54,16 @@ watch(
   () => route.path,
   () => {
     open.value = false
+    communityOpen.value = false
+    mobileCommunityOpen.value = false
   },
 )
+watch(open, (isOpen) => {
+  if (!isOpen) mobileCommunityOpen.value = false
+})
+onClickOutside(communityRef, () => {
+  communityOpen.value = false
+})
 onClickOutside(
   menuRef,
   () => {
@@ -59,6 +72,10 @@ onClickOutside(
   { ignore: [toggleRef] },
 )
 useEventListener('keydown', (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && communityOpen.value) {
+    communityOpen.value = false
+    communityToggle.value?.focus()
+  }
   if (e.key === 'Escape' && open.value) {
     open.value = false
     toggleRef.value?.focus()
@@ -92,7 +109,41 @@ const primaryBtn =
 
       <nav class="hidden items-center gap-1 md:flex" aria-label="Public">
         <NuxtLink
-          v-for="l in links"
+          :to="aboutLink.to"
+          :aria-current="isActive(aboutLink.to) ? 'page' : undefined"
+          class="relative rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+          :class="isActive(aboutLink.to) ? 'text-primary' : 'text-muted hover:text-text'"
+        >
+          {{ aboutLink.label }}
+          <span v-if="isActive(aboutLink.to)" class="absolute inset-x-3 -bottom-3.25 h-0.5 rounded-full bg-primary" aria-hidden="true" />
+        </NuxtLink>
+        <div ref="communityRef" class="relative">
+          <button
+            ref="communityToggle" type="button"
+            class="relative flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+            :class="communityActive ? 'text-primary' : 'text-muted hover:text-text'"
+            :aria-expanded="communityOpen" aria-controls="public-community-menu"
+            @click="communityOpen = !communityOpen"
+          >
+            Community
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <span v-if="communityActive" class="absolute inset-x-3 -bottom-3.25 h-0.5 rounded-full bg-primary" aria-hidden="true" />
+          </button>
+          <div
+            v-if="communityOpen" id="public-community-menu"
+            class="absolute left-0 top-full z-50 mt-2 min-w-44 space-y-1 rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+          >
+            <NuxtLink
+              v-for="l in communityLinks" :key="l.to" :to="l.to"
+              :aria-current="isActive(l.to) ? 'page' : undefined"
+              class="block rounded-lg px-3 py-2 text-sm font-medium"
+              :class="isActive(l.to) ? 'bg-primary/10 text-primary' : 'text-text hover:bg-bg'"
+              @click="communityOpen = false"
+            >{{ l.label }}</NuxtLink>
+          </div>
+        </div>
+        <NuxtLink
+          v-for="l in trailingLinks"
           :key="l.to"
           :to="l.to"
           :aria-current="isActive(l.to) ? 'page' : undefined"
@@ -160,7 +211,39 @@ const primaryBtn =
       >
         <nav class="grid gap-1" aria-label="Public mobile">
           <NuxtLink
-            v-for="l in links"
+            :to="aboutLink.to"
+            :aria-current="isActive(aboutLink.to) ? 'page' : undefined"
+            class="flex h-12 items-center rounded-xl px-3 text-base font-medium"
+            :class="isActive(aboutLink.to) ? 'bg-primary/10 text-primary' : 'text-text hover:bg-bg'"
+          >{{ aboutLink.label }}</NuxtLink>
+          <div class="rounded-xl">
+            <button
+              type="button"
+              class="flex h-12 w-full items-center justify-between rounded-xl px-3 text-base font-medium"
+              :class="communityActive ? 'bg-primary/10 text-primary' : 'text-text hover:bg-bg'"
+              :aria-expanded="mobileCommunityOpen"
+              aria-controls="mobile-community-links"
+              @click="mobileCommunityOpen = !mobileCommunityOpen"
+            >
+              Community
+              <svg
+                class="h-5 w-5 transition-transform"
+                :class="mobileCommunityOpen ? 'rotate-180' : ''"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+              ><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div v-if="mobileCommunityOpen" id="mobile-community-links" class="ml-3 border-l border-border pl-2">
+              <NuxtLink
+                v-for="l in communityLinks" :key="l.to" :to="l.to"
+                :aria-current="isActive(l.to) ? 'page' : undefined"
+                class="flex h-11 items-center rounded-lg px-3 text-base font-medium"
+                :class="isActive(l.to) ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-bg'"
+                @click="open = false; mobileCommunityOpen = false"
+              >{{ l.label }}</NuxtLink>
+            </div>
+          </div>
+          <NuxtLink
+            v-for="l in trailingLinks"
             :key="l.to"
             :to="l.to"
             :aria-current="isActive(l.to) ? 'page' : undefined"

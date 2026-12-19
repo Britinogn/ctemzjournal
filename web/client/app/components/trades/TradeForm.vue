@@ -46,7 +46,22 @@ const PAIRS = [
   'BTC/USD', 'ETH/USD', 'SOL/USD',
 ]
 const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']
-const EMOTIONS = ['Calm', 'Confident', 'Neutral', 'Anxious', 'FOMO', 'Frustrated']
+// const EMOTIONS = ['Calm', 'Confident', 'Neutral', 'Anxious', 'FOMO', 'Frustrated']
+const EMOTIONS = [
+  'Calm',
+  'Confident',
+  'Neutral',
+  'Focused',
+  'Patient',
+  'Anxious',
+  'Fearful',
+  'FOMO',
+  'Frustrated',
+  'Impatient',
+  'Overconfident',
+  'Indecisive',
+  'Disciplined',
+]
 const MAX_IMAGES = 5
 
 const draft = reactive<TradeDraft>({

@@ -19,7 +19,7 @@ const search = ref('')
 const status = ref('')
 const result = ref('')
 const setupId = ref('')
-const datePreset = ref('30')
+const datePreset = ref('all')
 const page = ref(0)
 const LIMIT = 20
 
@@ -76,14 +76,14 @@ const trades = computed(() =>
 )
 
 const filtersOn = computed(() =>
-  !!(search.value.trim() || status.value || result.value || setupId.value || datePreset.value !== '30'),
+  !!(search.value.trim() || status.value || result.value || setupId.value || datePreset.value !== 'all'),
 )
 function clearFilters(): void {
   search.value = ''
   status.value = ''
   result.value = ''
   setupId.value = ''
-  datePreset.value = '30'
+  datePreset.value = 'all'
 }
 
 function resetPage(): void {
