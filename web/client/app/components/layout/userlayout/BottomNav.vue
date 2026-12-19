@@ -2,6 +2,7 @@
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import {
   Add01Icon,
+  ChartLineData01Icon,
   Home01Icon,
   Menu01Icon,
   NotebookIcon,
@@ -26,6 +27,7 @@ const tabs = [
 // The two pages the tab bar had no room for, plus Settings. "More" opens a sheet with these.
 const moreItems = [
   { label: 'Weekly review', to: '/dashboard/reviews', icon: NotebookIcon, exact: true },
+  { label: 'Forecast journal', to: '/dashboard/forecasts', icon: ChartLineData01Icon, exact: true },
   { label: 'Setups', to: '/dashboard/setups', icon: Target01Icon, exact: false },
   { label: 'Tags', to: '/dashboard/tags', icon: Tag01Icon, exact: false },
   { label: 'Settings', to: '/dashboard/settings', icon: Settings01Icon, exact: false },

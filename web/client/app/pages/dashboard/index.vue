@@ -195,6 +195,20 @@ const skel = 'animate-pulse rounded-2xl border border-border bg-surface'
       </div>
     </div>
 
+    <NuxtLink
+      to="/dashboard/forecasts"
+      class="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
+        <UiAppIcon :icon="ChartLineData01Icon" :size="22" />
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block font-semibold">Forecast journal</span>
+        <span class="mt-0.5 block text-sm text-muted">Record market expectations and review their outcomes.</span>
+      </span>
+      <span class="text-sm font-semibold text-primary">Open journal →</span>
+    </NuxtLink>
+
     <!-- Loading: the same shape as the real page, so nothing jumps when data arrives -->
     <div v-if="isPending" class="space-y-4" aria-hidden="true">
       <div :class="statsGrid">

@@ -1,5 +1,6 @@
 import {
   DashboardSquare02Icon,
+  ChartLineData01Icon,
   NotebookIcon,
   Settings01Icon,
   Tag01Icon,
@@ -22,6 +23,7 @@ export const USER_NAV: UserNavItem[] = [
   { label: 'Dashboard', to: '/dashboard', icon: DashboardSquare02Icon, exact: true, group: 0 },
   { label: 'Trades', to: '/dashboard/trades', icon: TradeUpIcon, exact: false, group: 0 },
   { label: 'Weekly review', to: '/dashboard/reviews', icon: NotebookIcon, exact: true, group: 0 },
+  { label: 'Forecast journal', to: '/dashboard/forecasts', icon: ChartLineData01Icon, exact: true, group: 0 },
   { label: 'Accounts', to: '/dashboard/accounts', icon: Wallet01Icon, exact: false, group: 1 },
   { label: 'Setups', to: '/dashboard/setups', icon: Target01Icon, exact: false, group: 1 },
   { label: 'Tags', to: '/dashboard/tags', icon: Tag01Icon, exact: false, group: 1 },
