@@ -40,6 +40,7 @@ export interface PublicForecast {
 
 export interface ForecastComment {
   id: string
+  parent_id: string | null
   author_id: string
   author: string
   avatar: string

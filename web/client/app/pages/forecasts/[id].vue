@@ -27,6 +27,40 @@ onMounted(async () => {
 })
 const body = ref('')
 const busy = ref(false)
+const replyingTo = ref('')
+const replyBody = ref('')
+const roots = computed(() => (comments.value ?? []).filter(comment => !comment.parent_id))
+const replies = computed(() => {
+  const groups = new Map<string, ForecastComment[]>()
+  for (const comment of comments.value ?? []) {
+    if (comment.parent_id) {
+      const group = groups.get(comment.parent_id) ?? []
+      group.push(comment)
+      groups.set(comment.parent_id, group)
+    }
+  }
+  return groups
+})
+function startReply(id: string): void {
+  replyingTo.value = id
+  replyBody.value = ''
+}
+async function addReply(): Promise<void> {
+  if (!replyingTo.value || !replyBody.value.trim() || busy.value) return
+  busy.value = true
+  try {
+    await api.post(`/forecasts/${id.value}/comments`, { body: replyBody.value, parent_id: replyingTo.value })
+    replyingTo.value = ''
+    replyBody.value = ''
+    await client.invalidateQueries({ queryKey: ['forecast-comments', id.value] })
+    await client.invalidateQueries({ queryKey: ['public-forecasts'] })
+    toast.success('Reply added')
+  } catch {
+    toast.error('Could not add reply')
+  } finally {
+    busy.value = false
+  }
+}
 async function addComment(): Promise<void> {
   if (!body.value.trim() || busy.value) return
   busy.value = true
@@ -75,12 +109,32 @@ async function removeComment(commentId: string): Promise<void> {
         <p v-if="loadingComments" class="text-sm text-muted">Loading comments…</p>
         <p v-else-if="commentError" class="text-sm text-muted">Could not load comments.</p>
         <p v-else-if="!comments?.length" class="text-sm text-muted">No comments yet.</p>
-        <article v-for="comment in comments ?? []" v-else :key="comment.id" class="flex gap-3 border-t border-border pt-4">
+        <article v-for="comment in roots" v-else :key="comment.id" class="flex gap-3 border-t border-border pt-4">
           <LayoutUserlayoutUserAvatar :name="comment.author" :src="comment.avatar" :size="36" />
           <div class="min-w-0 flex-1">
             <p class="text-sm font-semibold">{{ comment.author }} <span class="font-normal text-muted">· {{ forecastDayLabel(comment.created_at) }}</span></p>
             <p class="mt-1 whitespace-pre-wrap break-words text-sm">{{ comment.body }}</p>
-            <button v-if="comment.author_id === userId" class="mt-2 text-xs text-muted hover:text-loss" :disabled="busy" @click="removeComment(comment.id)">Delete</button>
+            <div class="mt-2 flex gap-3">
+              <button v-if="userId" type="button" class="text-xs font-medium text-primary" @click="startReply(comment.id)">Reply</button>
+              <button v-if="comment.author_id === userId" type="button" class="text-xs text-muted hover:text-loss" :disabled="busy" @click="removeComment(comment.id)">Delete</button>
+            </div>
+            <form v-if="replyingTo === comment.id" class="mt-3 space-y-2" @submit.prevent="addReply">
+              <textarea v-model="replyBody" class="w-full rounded-xl border border-border bg-bg p-3 text-sm" rows="2" maxlength="2000" required :placeholder="`Reply to ${comment.author}`" />
+              <div class="flex gap-2">
+                <button class="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary disabled:opacity-50" :disabled="busy">Post reply</button>
+                <button type="button" class="rounded-lg border border-border px-3 py-2 text-xs" @click="replyingTo = ''">Cancel</button>
+              </div>
+            </form>
+            <div v-if="replies.get(comment.id)?.length" class="mt-3 space-y-3 border-l border-border pl-3">
+              <div v-for="reply in replies.get(comment.id)" :key="reply.id" class="flex gap-2">
+                <LayoutUserlayoutUserAvatar :name="reply.author" :src="reply.avatar" :size="28" />
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold">{{ reply.author }} <span class="font-normal text-muted">· {{ forecastDayLabel(reply.created_at) }}</span></p>
+                  <p class="mt-1 whitespace-pre-wrap break-words text-sm">{{ reply.body }}</p>
+                  <button v-if="reply.author_id === userId" type="button" class="mt-1 text-xs text-muted hover:text-loss" :disabled="busy" @click="removeComment(reply.id)">Delete</button>
+                </div>
+              </div>
+            </div>
           </div>
         </article>
       </section>

@@ -337,6 +337,7 @@ func (h *ForecastJournal) RemoveForecastImage(w http.ResponseWriter, r *http.Req
 
 type forecastComment struct {
 	ID        string    `json:"id"`
+	ParentID  *string   `json:"parent_id"`
 	AuthorID  string    `json:"author_id"`
 	Author    string    `json:"author"`
 	Avatar    string    `json:"avatar"`
@@ -345,11 +346,15 @@ type forecastComment struct {
 }
 
 func (h *ForecastJournal) Comments(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.pool.Query(r.Context(), `select c.id,c.user_id,coalesce(p.display_name,'Trader'),coalesce(p.avatar_path,''),
+	rows, err := h.pool.Query(r.Context(), `with roots as (
+		select c.id from public.forecast_comments c join public.forecast_journal f on f.id=c.forecast_id
+		where f.id::text=$1 and f.is_public and f.moderation_status='visible' and c.parent_id is null
+		order by c.created_at,c.id limit 100
+	) select c.id,c.parent_id,c.user_id,coalesce(p.display_name,'Trader'),coalesce(p.avatar_path,''),
 		c.body,c.created_at from public.forecast_comments c
-		join public.forecast_journal f on f.id=c.forecast_id join public.profiles p on p.id=c.user_id
-		where f.id::text=$1 and f.is_public and f.moderation_status='visible'
-		order by c.created_at,c.id limit 100`, chi.URLParam(r, "id"))
+		join public.profiles p on p.id=c.user_id
+		where c.id in (select id from roots) or c.parent_id in (select id from roots)
+		order by c.created_at,c.id`, chi.URLParam(r, "id"))
 	if err != nil {
 		response.Error(w, 500, "could not load comments")
 		return
@@ -358,7 +363,7 @@ func (h *ForecastJournal) Comments(w http.ResponseWriter, r *http.Request) {
 	items := make([]forecastComment, 0)
 	for rows.Next() {
 		var c forecastComment
-		if rows.Scan(&c.ID, &c.AuthorID, &c.Author, &c.Avatar, &c.Body, &c.CreatedAt) != nil {
+		if rows.Scan(&c.ID, &c.ParentID, &c.AuthorID, &c.Author, &c.Avatar, &c.Body, &c.CreatedAt) != nil {
 			response.Error(w, 500, "could not load comments")
 			return
 		}
@@ -378,7 +383,8 @@ func (h *ForecastJournal) AddComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Body string `json:"body"`
+		Body     string  `json:"body"`
+		ParentID *string `json:"parent_id"`
 	}
 	if response.Decode(r, &req) != nil {
 		response.Error(w, 400, "invalid body")
@@ -390,9 +396,14 @@ func (h *ForecastJournal) AddComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id string
-	err := h.pool.QueryRow(r.Context(), `insert into public.forecast_comments(forecast_id,user_id,body)
-		select id,$2,$3 from public.forecast_journal where id::text=$1 and is_public and moderation_status='visible'
-		returning id`, chi.URLParam(r, "id"), uid, req.Body).Scan(&id)
+	err := h.pool.QueryRow(r.Context(), `insert into public.forecast_comments(forecast_id,user_id,body,parent_id)
+		select f.id,$2,$3,case when $4::text is null then null else
+		  (select c.id from public.forecast_comments c where c.id::text=$4 and c.forecast_id=f.id and c.parent_id is null)
+		end from public.forecast_journal f
+		where f.id::text=$1 and f.is_public and f.moderation_status='visible'
+		  and ($4::text is null or exists(select 1 from public.forecast_comments c
+		    where c.id::text=$4 and c.forecast_id=f.id and c.parent_id is null))
+		returning id`, chi.URLParam(r, "id"), uid, req.Body, req.ParentID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		response.Error(w, 404, "forecast not found")
 		return

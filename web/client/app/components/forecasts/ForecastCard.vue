@@ -47,16 +47,7 @@ async function share(): Promise<void> {
         <p class="text-xs text-muted">Timeframe · {{ forecast.timeframe }}</p>
       </template>
     </div>
-    <div v-if="forecast.images.length" class="space-y-2">
-      <img
-        v-for="(image, index) in detail ? forecast.images : forecast.images.slice(0, 1)"
-        :key="image" :src="image" :alt="`${forecast.pair} chart ${index + 1}`"
-        class="max-h-[32rem] w-full rounded-xl bg-bg object-contain" loading="lazy"
-      >
-      <NuxtLink v-if="!detail && forecast.images.length > 1" :to="`/forecasts/${forecast.id}`" class="text-xs text-primary">
-        View all {{ forecast.images.length }} images
-      </NuxtLink>
-    </div>
+    <ForecastsForecastImageGallery v-if="forecast.images.length" :images="forecast.images" :pair="forecast.pair" />
     <footer class="flex items-center justify-between border-t border-border pt-3 text-sm text-muted">
       <NuxtLink :to="`/forecasts/${forecast.id}#comments`" class="rounded-lg px-2 py-1 hover:text-primary">
         Comment · {{ forecast.comment_count }}
